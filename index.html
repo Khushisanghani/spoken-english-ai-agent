@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spoken English AI Agent</title>
+  <style>
+    :root {
+      --bg:#090e1c; --panel:#10182d; --card:#162240; --border:rgba(148,163,184,0.22);
+      --text:#f8fafc; --muted:#9fb0c8; --accent:#6366f1; --accent2:#f59e0b;
+      --ok:#10b981; --bad:#f43f5e; --user:#4f46e5; --cyan:#38bdf8;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%,rgba(99,102,241,0.24),transparent 42%),
+        radial-gradient(circle at 92% 8%,rgba(245,158,11,0.16),transparent 38%),
+        var(--bg);
+      color:var(--text);height:100vh;display:flex;flex-direction:column;
+    }
+    .splash{
+      position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+      flex-direction:column;text-align:center;padding:24px;
+      background:
+        radial-gradient(circle at 20% 20%,rgba(168,85,247,0.38),transparent 42%),
+        radial-gradient(circle at 80% 80%,rgba(34,211,238,0.28),transparent 40%),
+        #080817;
+      transition:opacity 0.55s ease,visibility 0.55s ease;
+    }
+    .splash.hide{opacity:0;visibility:hidden;pointer-events:none}
+    .splash h2{
+      margin:0;font-size:clamp(26px,5vw,44px);font-weight:900;letter-spacing:-0.5px;
+      background:linear-gradient(90deg,#f0abfc,#a5f3fc,#fda4af);
+      -webkit-background-clip:text;background-clip:text;color:transparent;
+    }
+    .splash p{margin:12px 0 0;font-size:15px;color:#cbd5e1;max-width:480px}
+    .app{width:100%;height:100vh;display:flex;flex-direction:column;background:rgba(16,24,45,0.94)}
+    .app.chart-mode .bar{display:none}
+    header{
+      padding:12px 24px;border-bottom:1px solid var(--border);
+      display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+      background:rgba(9,14,28,0.88);backdrop-filter:blur(10px);
+    }
+    header h1{
+      margin:0;font-size:18px;font-weight:800;letter-spacing:-0.3px;
+      background:linear-gradient(90deg,#f0abfc,#a5f3fc,#fda4af);
+      -webkit-background-clip:text;background-clip:text;color:transparent;
+    }
+    header h1:before{content:'✦ ';color:#c084fc}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .tab-btn{
+      padding:7px 14px;border-radius:12px;border:1px solid rgba(192,132,252,0.24);
+      background:rgba(255,255,255,0.05);color:var(--text);font-weight:600;font-size:12.5px;cursor:pointer;
+      transition:transform 0.12s ease,background 0.15s ease;
+    }
+    .tab-btn:hover{transform:translateY(-1px)}
+    .tab-btn.active{
+      background:linear-gradient(115deg,#9333ea,#6366f1 50%,#0891b2);border-color:transparent;color:#fff;
+      box-shadow:0 6px 18px rgba(139,92,246,0.32);
+    }
+    .messages{
+      flex:1;overflow-y:auto;padding:16px 24px;display:flex;flex-direction:column;gap:12px;
+      position:relative;isolation:isolate;
+      background:
+        radial-gradient(ellipse at 8% 12%, rgba(191,169,255,.42), transparent 34%),
+        radial-gradient(ellipse at 92% 22%, rgba(142,220,235,.34), transparent 32%),
+        radial-gradient(ellipse at 70% 92%, rgba(255,207,184,.30), transparent 38%),
+        linear-gradient(145deg,#f7f4ff 0%,#f2f8fb 48%,#fff7f1 100%);
+    }
+    .messages::before{
+      content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.25;
+      background-image:radial-gradient(rgba(113,93,166,.22) .75px,transparent .75px);
+      background-size:22px 22px;mask-image:linear-gradient(to bottom,black,transparent 88%);
+    }
+    .msg{
+      width:100%;max-width:1120px;align-self:center;margin:0 auto;padding:14px 18px;border-radius:18px;
+      line-height:1.58;font-size:14px;box-shadow:0 10px 26px rgba(0,0,0,0.22);
+    }
+    .bot{
+      background:linear-gradient(145deg,rgba(29,27,61,0.96),rgba(17,20,44,0.96));
+      border:1px solid rgba(167,139,250,0.24);color:#f8fafc;
+    }
+    .info-banner{
+      background:linear-gradient(135deg,rgba(67,56,202,0.92),rgba(14,116,144,0.92));
+      border:1px solid rgba(125,211,252,0.35);color:#f8fafc;
+      font-size:13px;padding:11px 16px;border-radius:14px;
+    }
+    .user{
+      position:relative;isolation:isolate;display:block;width:fit-content;max-width:min(72%,650px);
+      align-self:flex-end;margin:4px 10px 4px auto;padding:12px 18px;color:#fff;
+      background:linear-gradient(135deg,#6d5ce7 0%,#8065df 52%,#4e9bc9 100%);
+      border:1px solid rgba(255,255,255,0.62);border-radius:24px 24px 7px 24px;
+      box-shadow:0 10px 24px rgba(103,87,190,0.22);overflow-wrap:anywhere;white-space:pre-wrap;
+    }
+    .verb-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .verb-grid{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:8px;margin:10px 0}
+    .v-box{
+      background:linear-gradient(145deg,rgba(168,85,247,0.14),rgba(34,211,238,0.06));
+      border:1px solid rgba(167,139,250,0.28);border-radius:12px;padding:8px 10px;
+    }
+    .v-label{font-size:10px;color:#fcd34d;font-weight:700;text-transform:uppercase;letter-spacing:0.4px}
+    .v-word{
+      font-size:17px;font-weight:800;margin-top:2px;
+      background:linear-gradient(90deg,#c4b5fd,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent;
+    }
+    .tense-wrap{display:none;margin-top:8px}
+    .tense-wrap.open{display:block}
+    .tense-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px}
+    .tense-table th,.tense-table td{border:1px solid rgba(167,139,250,0.2);padding:6px 9px;text-align:left;vertical-align:top}
+    .tense-table th{background:linear-gradient(135deg,#4338ca,#075985);color:#fff;font-weight:800}
+    .tense-table td{background:rgba(15,23,42,0.72);color:#f8fafc}
+    .sub{font-size:11.5px;color:#cbd5e1}
+    .section-title{margin:4px 0 8px;font-size:15px;color:#e9d5ff;font-weight:800}
+    .actions-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+    .pill-btn{
+      padding:7px 14px;border:1px solid transparent;border-radius:10px;font-size:12px;cursor:pointer;font-weight:800;
+      display:inline-flex;align-items:center;gap:5px;
+    }
+    .toggle-btn{
+      background:linear-gradient(135deg,#9333ea,#6366f1);color:#ffffff;
+      box-shadow:0 4px 12px rgba(147,51,234,0.32);
+    }
+    .tip-btn{background:linear-gradient(135deg,#f59e0b,#d97706);color:#111827}
+    .listen-btn{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,0.3)}
+    .learn-btn{
+      padding:5px 11px;border:none;border-radius:8px;background:linear-gradient(135deg,#10b981,#059669);
+      color:#052e16;font-weight:800;font-size:12px;cursor:pointer;
+    }
+    .next-btn{
+      padding:7px 15px;border:none;background:linear-gradient(135deg,#f59e0b,#ea580c);
+      color:#0f172a;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;
+      box-shadow:0 4px 12px rgba(245,158,11,0.3);
+    }
+    .next-btn:disabled{opacity:0.55;cursor:not-allowed}
+    .tip-panel{
+      display:none;margin-top:10px;padding:12px 14px;border-radius:12px;
+      background:#0b1224;border:1px solid rgba(250,204,21,0.35);
+    }
+    .tip-panel.open{display:block}
+    .tip-grid{display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:9px;margin-top:8px}
+    .tip-card{background:#162240;border:1px solid var(--border);border-radius:10px;padding:9px;color:#f8fafc}
+    .tip-card b{color:#fde68a;display:block;margin-bottom:3px;font-size:12px}
+    .learn-box{
+      margin-top:12px;padding:14px 16px;border-radius:14px;
+      background:#0f172a;border:1px solid rgba(56,189,248,0.4);color:#f8fafc;
+    }
+    .learn-def-card{
+      padding:10px 12px;border-radius:12px;
+      background:rgba(99,102,241,0.14);border:1px solid rgba(129,140,248,0.35);margin-bottom:10px;
+    }
+    .learn-sub-title{margin:12px 0 6px;font-size:13px;font-weight:800;color:#7dd3fc}
+    .ok{color:var(--ok);font-weight:700} .bad{color:var(--bad);font-weight:700}
+    .bar{
+      padding:12px 24px;border-top:1px solid rgba(121,103,166,0.14);display:flex;gap:10px;
+      background:linear-gradient(110deg,rgba(247,244,255,0.96),rgba(241,249,252,0.97),rgba(255,247,241,0.96));
+    }
+    .bar input{
+      flex:1;padding:11px 15px;border-radius:14px;border:1px solid rgba(130,112,177,0.24);
+      background:rgba(255,255,255,0.9);color:#302d3b;font-size:14.5px;outline:none;
+    }
+    .bar input::placeholder{color:#8c879b}
+    .bar input:focus{border-color:#8a76e8;box-shadow:0 0 0 3px rgba(138,118,232,0.14)}
+    button.act{padding:10px 16px;border:none;border-radius:13px;font-weight:700;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+    .mic{background:linear-gradient(125deg,#059669,#22c55e);color:#041b12}
+    .send{background:linear-gradient(125deg,#9333ea,#6366f1,#0891b2);color:#fff}
+    .mic.rec{outline:3px solid rgba(16,185,129,0.55)}
+    @media(max-width:640px){
+      body,.app{height:100dvh;overflow-x:hidden}
+      header{padding:10px 12px}
+      header h1{font-size:15.5px}
+      .tab-btn{padding:6px 10px;font-size:11.5px}
+      .messages{padding:12px;gap:10px}
+      .msg{padding:12px 13px;border-radius:15px}
+      .verb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .tip-grid{grid-template-columns:1fr;gap:7px}
+      .tense-table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+      .bar{padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:7px}
+      .bar input{min-width:0;padding:10px 12px;font-size:16px}
+      button.act{padding:10px 11px;font-size:12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="splash" id="welcomeSplash">
+    <h2>Welcome to Spoken English AI Agent</h2>
+    <p>Master everyday verbs, tenses, and natural spoken English effortlessly.</p>
+  </div>
+
+  <div class="app" id="appRoot">
+    <header>
+      <h1>Spoken English AI Agent</h1>
+      <div class="tabs">
+        <button class="tab-btn active" id="tabVerb" onclick="setMode('verb')">Verb Practice</button>
+        <button class="tab-btn" id="tabChart" onclick="setMode('chart')">Tense Chart &amp; WH</button>
+        <button class="tab-btn" id="tabAI" onclick="setMode('ai')">AI Proper English</button>
+      </div>
+    </header>
+
+    <div class="messages" id="chat"></div>
+
+    <div class="bar">
+      <input id="inp" placeholder="Search verb" onkeydown="if(event.key==='Enter') onSend()" />
+      <button class="act mic" id="micBtn" onclick="startMic()">🎤 Speak</button>
+      <button class="act send" onclick="onSend()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    const WORKER_URL = "https://summer-leaf-297d.khushisanghani2503.workers.dev";
+    const SEEN_KEY = "khushi_seen_verbs_v1";
+    const CUSTOM_VERBS_KEY = "khushi_custom_verbs_v1";
+
+    const TENSES_12 = [
+      {
+        id: "pres_simple", group: "Present", name: "Simple Present Tense",
+        formula: "Subject + V1 (s/es for he, she, it) + Object",
+        negFormula: "Subject + do/does + not + V1 + Object",
+        queFormula: "Do/Does + Subject + V1 + Object?",
+        example: "I drink tea daily.",
+        def: "Simple Present Tense નો ઉપયોગ મુખ્યત્વે રોજિંદા કામ, આદત, સામાન્ય સત્ય અને નિયમિત થતી ક્રિયા માટે થાય છે.",
+        when: "Daily routine, habits, universal truths, timetables, and permanent facts.",
+        subjectRows: [
+          ["I", "V1 (base)", "do not / don't + V1", "I drink tea daily."],
+          ["We", "V1 (base)", "do not / don't + V1", "We speak Gujarati."],
+          ["You", "V1 (base)", "do not / don't + V1", "You work hard."],
+          ["They", "V1 (base)", "do not / don't + V1", "They play cricket."],
+          ["He / She / It / Singular", "V1 + s/es", "does not / doesn't + V1", "She drinks coffee."]
+        ],
+        sentences: [
+          ["I wake up at 6 AM every day.", "હું દરરોજ સવારે 6 વાગ્યે જાગું છું."],
+          ["She drinks coffee in the morning.", "તે સવારે કોફી પીવે છે."],
+          ["They play cricket on Sundays.", "તેઓ રવિવારે ક્રિકેટ રમે છે."],
+          ["The sun rises in the east.", "સૂર્ય પૂર્વમાં ઉગે છે."],
+          ["He works in an IT office.", "તે IT ઓફિસમાં કામ કરે છે."],
+          ["We speak Gujarati at home.", "અમે ઘરે ગુજરાતી બોલીએ છીએ."],
+          ["My mother cooks healthy food.", "મારી મમ્મી સ્વસ્થ ખોરાક બનાવે છે."],
+          ["Do you understand this error?", "શું તમને આ ભૂલ સમજાય છે?"],
+          ["He does not like cold milk.", "તેને ઠંડું દૂધ પસંદ નથી."],
+          ["Trains run on time.", "ટ્રેનો સમયસર ચાલે છે."]
+        ]
+      },
+      {
+        id: "pres_cont", group: "Present", name: "Present Continuous Tense",
+        formula: "Subject + am/is/are + V-ing + Object",
+        negFormula: "Subject + am/is/are + not + V-ing + Object",
+        queFormula: "Am/Is/Are + Subject + V-ing + Object?",
+        example: "I am working on my project.",
+        def: "Present Continuous Tense નો ઉપયોગ અત્યારે બોલતી વખતે ચાલી રહેલી ક્રિયા કે કામચલાઉ સ્થિતિ માટે થાય છે.",
+        when: "Actions happening right now, temporary current tasks, or fixed near-future plans.",
+        subjectRows: [
+          ["I", "am + V-ing", "am not + V-ing", "I am coding now."],
+          ["We / You / They / Plural", "are + V-ing", "are not / aren't + V-ing", "They are waiting."],
+          ["He / She / It / Singular", "is + V-ing", "is not / isn't + V-ing", "She is writing."]
+        ],
+        sentences: [
+          ["I am testing the API right now.", "હું અત્યારે API ટેસ્ટ કરી રહ્યો/રહી છું."],
+          ["She is writing an email.", "તે ઈમેલ લખી રહી છે."],
+          ["They are waiting outside.", "તેઓ બહાર રાહ જોઈ રહ્યા છે."],
+          ["Are you fixing the bug?", "શું તમે બગ સુધારી રહ્યા છો?"],
+          ["He is not sleeping now.", "તે અત્યારે સૂઈ રહ્યો નથી."],
+          ["We are learning spoken English.", "અમે સ્પોકન ઇંગ્લિશ શીખી રહ્યા છીએ."],
+          ["The server is running slowly.", "સર્વર ધીમે ચાલી રહ્યું છે."],
+          ["I am meeting my team tomorrow.", "હું કાલે મારી ટીમને મળી રહ્યો/રહી છું."],
+          ["Look, it is raining.", "જુઓ, વરસાદ પડી રહ્યો છે."],
+          ["Who is calling you?", "તમને કોણ ફોન કરી રહ્યું છે?"]
+        ]
+      },
+      {
+        id: "pres_perf", group: "Present", name: "Present Perfect Tense",
+        formula: "Subject + have/has + V3 + Object",
+        negFormula: "Subject + have/has + not + V3 + Object",
+        queFormula: "Have/Has + Subject + V3 + Object?",
+        example: "I have finished the task.",
+        def: "Present Perfect Tense નો ઉપયોગ હમણાં જ પૂરી થયેલી ક્રિયા અથવા જેની અસર અત્યારે દેખાય છે તેના માટે થાય છે.",
+        when: "Completed actions with present impact, life experiences (ever/never), recent updates.",
+        subjectRows: [
+          ["I / We / You / They / Plural", "have + V3", "have not / haven't + V3", "I have finished."],
+          ["He / She / It / Singular", "has + V3", "has not / hasn't + V3", "She has sent it."]
+        ],
+        sentences: [
+          ["I have deployed the Worker.", "મેં Worker ડિપ્લોય કરી દીધું છે."],
+          ["She has sent the invoice.", "તેણે ઇન્વોઇસ મોકલી દીધું છે."],
+          ["They have arrived safely.", "તેઓ સુરક્ષિત પહોંચી ગયા છે."],
+          ["Have you checked the logs?", "શું તમે લોગ્સ તપાસ્યા છે?"],
+          ["He has not replied yet.", "તેણે હજુ સુધી જવાબ આપ્યો નથી."],
+          ["We have visited Surat.", "અમે સુરતની મુલાકાત લીધી છે."],
+          ["I have learned 20 verbs.", "મેં 20 ક્રિયાપદો શીખ્યા છે."],
+          ["The client has approved it.", "ક્લાયન્ટે તેને મંજૂરી આપી છે."],
+          ["Has she eaten lunch?", "શું તેણે બપોરનું જમવાનું ખાધું છે?"],
+          ["Nothing has changed.", "કંઈ બદલાયું નથી."]
+        ]
+      },
+      {
+        id: "pres_perf_cont", group: "Present", name: "Present Perfect Continuous Tense",
+        formula: "Subject + have/has + been + V-ing + since/for",
+        negFormula: "Subject + have/has + not + been + V-ing",
+        queFormula: "Have/Has + Subject + been + V-ing?",
+        example: "I have been coding for 2 hours.",
+        def: "Present Perfect Continuous Tense નો ઉપયોગ ભૂતકાળમાં શરૂ થઈને હજુ પણ ચાલુ રહેલી ક્રિયાનો સમયગાળો બતાવવા થાય છે.",
+        when: "Duration of ongoing actions using 'since' (point in time) or 'for' (period).",
+        subjectRows: [
+          ["I / We / You / They / Plural", "have been + V-ing", "haven't been + V-ing", "I have been working for 2h."],
+          ["He / She / It / Singular", "has been + V-ing", "hasn't been + V-ing", "She has been studying."]
+        ],
+        sentences: [
+          ["I have been working since 10 AM.", "હું સવારે 10 વાગ્યાથી કામ કરી રહ્યો/રહી છું."],
+          ["She has been studying for three hours.", "તે ત્રણ કલાકથી અભ્યાસ કરી રહી છે."],
+          ["They have been living here since 2022.", "તેઓ 2022 થી અહીં રહી રહ્યા છે."],
+          ["How long have you been waiting?", "તમે કેટલા સમયથી રાહ જોઈ રહ્યા છો?"],
+          ["It has been raining since morning.", "સવારથી વરસાદ પડી રહ્યો છે."],
+          ["He has been practicing English.", "તે અંગ્રેજીનો અભ્યાસ કરી રહ્યો છે."],
+          ["We have been fixing this error.", "અમે આ ભૂલ સુધારી રહ્યા છીએ."],
+          ["She has not been feeling well.", "તેની તબિયત સારી નથી રહી."],
+          ["Have they been traveling?", "શું તેઓ મુસાફરી કરી રહ્યા છે?"],
+          ["I have been reading docs.", "હું ડોક્સ વાંચી રહ્યો/રહી છું."]
+        ]
+      },
+      {
+        id: "past_simple", group: "Past", name: "Simple Past Tense",
+        formula: "Subject + V2 + Object",
+        negFormula: "Subject + did not + V1 + Object",
+        queFormula: "Did + Subject + V1 + Object?",
+        example: "I fixed the error yesterday.",
+        def: "Simple Past Tense નો ઉપયોગ ભૂતકાળમાં ચોક્કસ સમયે પૂરી થયેલી ક્રિયા દર્શાવવા માટે થાય છે.",
+        when: "Finished past events, sequences of past actions, historical facts.",
+        subjectRows: [
+          ["All Subjects (I, We, You, They, He, She, It)", "V2 (past form)", "did not / didn't + V1", "She went home."]
+        ],
+        sentences: [
+          ["I met him yesterday.", "હું ગઈકાલે તેને મળ્યો/મળી."],
+          ["She completed the report.", "તેણે રિપોર્ટ પૂરો કર્યો."],
+          ["They went to the market.", "તેઓ બજારમાં ગયા."],
+          ["Did you see the message?", "શું તમે મેસેજ જોયો?"],
+          ["He did not call me.", "તેણે મને ફોન કર્યો નહીં."],
+          ["We traveled last week.", "અમે ગયા અઠવાડિયે પ્રવાસ કર્યો."],
+          ["The build failed earlier.", "બિલ્ડ અગાઉ ફેલ થયું હતું."],
+          ["I bought new earrings.", "મેં નવા કાનના ઝૂમખા ખરીદ્યા."],
+          ["Who wrote this script?", "આ સ્ક્રિપ્ટ કોણે લખી?"],
+          ["She spoke clearly.", "તે સ્પષ્ટ બોલી."]
+        ]
+      },
+      {
+        id: "past_cont", group: "Past", name: "Past Continuous Tense",
+        formula: "Subject + was/were + V-ing + Object",
+        negFormula: "Subject + was/were + not + V-ing + Object",
+        queFormula: "Was/Were + Subject + V-ing + Object?",
+        example: "I was sleeping when you called.",
+        def: "Past Continuous Tense નો ઉપયોગ ભૂતકાળમાં કોઈ ચોક્કસ ક્ષણે ચાલી રહેલી ક્રિયા બતાવવા થાય છે.",
+        when: "Background action interrupted by another past event, parallel past actions.",
+        subjectRows: [
+          ["I / He / She / It / Singular", "was + V-ing", "was not / wasn't + V-ing", "I was coding."],
+          ["We / You / They / Plural", "were + V-ing", "were not / weren't + V-ing", "They were talking."]
+        ],
+        sentences: [
+          ["I was coding at 11 PM.", "હું રાત્રે 11 વાગ્યે કોડિંગ કરી રહ્યો/રહી હતો/હતી."],
+          ["She was cooking dinner.", "તે રાતનું જમવાનું બનાવી રહી હતી."],
+          ["They were discussing the plan.", "તેઓ પ્લાન પર ચર્ચા કરી રહ્યા હતા."],
+          ["Were you listening to me?", "શું તમે મારું સાંભળી રહ્યા હતા?"],
+          ["He was not driving fast.", "તે ઝડપી ગાડી ચલાવી રહ્યો ન હતો."],
+          ["We were walking in the park.", "અમે બગીચામાં ચાલી રહ્યા હતા."],
+          ["The power went out while I was saving.", "હું સેવ કરતો/કરતી હતી ત્યારે લાઈટ ગઈ."],
+          ["They were laughing together.", "તેઓ સાથે હસી રહ્યા હતા."],
+          ["What were you doing?", "તમે શું કરી રહ્યા હતા?"],
+          ["She was typing notes.", "તે નોંધ ટાઈપ કરી રહી હતી."]
+        ]
+      },
+      {
+        id: "past_perf", group: "Past", name: "Past Perfect Tense",
+        formula: "Subject + had + V3 + Object",
+        negFormula: "Subject + had not + V3 + Object",
+        queFormula: "Had + Subject + V3 + Object?",
+        example: "The train had left before I arrived.",
+        def: "Past Perfect Tense નો ઉપયોગ ભૂતકાળની બે ક્રિયાઓમાંથી જે ક્રિયા પહેલા પૂરી થઈ હોય તે બતાવવા થાય છે.",
+        when: "Earlier past action before another past event, reported speech.",
+        subjectRows: [
+          ["All Subjects", "had + V3", "had not / hadn't + V3", "They had left."]
+        ],
+        sentences: [
+          ["I had saved the file before it crashed.", "ક્રેશ થાય તે પહેલાં મેં ફાઈલ સેવ કરી લીધી હતી."],
+          ["She had already left.", "તે પહેલાં જ નીકળી ગઈ હતી."],
+          ["They had finished lunch.", "તેઓએ બપોરનું જમવાનું પૂરું કરી લીધું હતું."],
+          ["Had you backed up the code?", "શું તમે કોડનો બેકઅપ લીધો હતો?"],
+          ["He had not seen that error.", "તેણે તે ભૂલ જોઈ ન હતી."],
+          ["We had booked tickets early.", "અમે વહેલા ટિકિટ બુક કરાવી હતી."],
+          ["She realized she had forgotten her keys.", "તેને સમજાયું કે તે ચાવી ભૂલી ગઈ હતી."],
+          ["The meeting had started.", "મીટિંગ શરૂ થઈ ગઈ હતી."],
+          ["Had they met before?", "શું તેઓ પહેલાં મળ્યા હતા?"],
+          ["I had cleaned my desk.", "મેં મારું ડેસ્ક સાફ કર્યું હતું."]
+        ]
+      },
+      {
+        id: "past_perf_cont", group: "Past", name: "Past Perfect Continuous Tense",
+        formula: "Subject + had + been + V-ing + since/for",
+        negFormula: "Subject + had not + been + V-ing",
+        queFormula: "Had + Subject + been + V-ing?",
+        example: "I had been waiting for an hour.",
+        def: "Past Perfect Continuous Tense નો ઉપયોગ ભૂતકાળમાં કોઈ સમય પહેલા લાંબા સમયથી ચાલતી ક્રિયા દર્શાવવા થાય છે.",
+        when: "Cause or duration of a past action before another past moment.",
+        subjectRows: [
+          ["All Subjects", "had been + V-ing", "hadn't been + V-ing", "I had been waiting."]
+        ],
+        sentences: [
+          ["She had been working for 5 years before switching.", "બદલતા પહેલાં તે 5 વર્ષથી કામ કરી રહી હતી."],
+          ["I had been searching for the key.", "હું ચાવી શોધી રહ્યો/રહી હતો/હતી."],
+          ["They had been arguing.", "તેઓ દલીલ કરી રહ્યા હતા."],
+          ["Had you been sleeping long?", "શું તમે લાંબા સમયથી સૂઈ રહ્યા હતા?"],
+          ["It had been snowing all night.", "આખી રાત બરફ પડી રહ્યો હતો."],
+          ["He had been practicing daily.", "તે દરરોજ પ્રેક્ટિસ કરી રહ્યો હતો."],
+          ["We had been planning the trip.", "અમે ટ્રીપનું આયોજન કરી રહ્યા હતા."],
+          ["She had not been resting.", "તે આરામ કરી રહી ન હતી."],
+          ["They had been building it.", "તેઓ તે બનાવી રહ્યા હતા."],
+          ["I had been reading.", "હું વાંચી રહ્યો/રહી હતો/હતી."]
+        ]
+      },
+      {
+        id: "fut_simple", group: "Future", name: "Simple Future Tense",
+        formula: "Subject + will + V1 + Object",
+        negFormula: "Subject + will not + V1 + Object",
+        queFormula: "Will + Subject + V1 + Object?",
+        example: "I will call you tomorrow.",
+        def: "Simple Future Tense નો ઉપયોગ ભવિષ્યમાં થનારી ક્રિયા, વચન, નિર્ણય કે અંદાજ માટે થાય છે.",
+        when: "Instant decisions, promises, predictions, future facts.",
+        subjectRows: [
+          ["All Subjects (I, We, You, They, He, She, It)", "will + V1", "will not / won't + V1", "I will call you."]
+        ],
+        sentences: [
+          ["I will check it tonight.", "હું આજે રાત્રે તે ચેક કરીશ."],
+          ["She will join the call.", "તે કોલમાં જોડાશે."],
+          ["They will launch next week.", "તેઓ આવતા અઠવાડિયે લોન્ચ કરશે."],
+          ["Will you help me?", "શું તમે મને મદદ કરશો?"],
+          ["He will not miss it.", "તે તે ચૂકશે નહીં."],
+          ["We will learn together.", "આપણે સાથે શીખીશું."],
+          ["It will rain tomorrow.", "કાલે વરસાદ પડશે."],
+          ["I will send the link.", "હું લિંક મોકલીશ."],
+          ["Who will lead this?", "આનું નેતૃત્વ કોણ કરશે?"],
+          ["You will do great.", "તમે ખૂબ સારું કરશો."]
+        ]
+      },
+      {
+        id: "fut_cont", group: "Future", name: "Future Continuous Tense",
+        formula: "Subject + will be + V-ing + Object",
+        negFormula: "Subject + will not be + V-ing + Object",
+        queFormula: "Will + Subject + be + V-ing?",
+        example: "I will be traveling at 8 AM.",
+        def: "Future Continuous Tense નો ઉપયોગ ભવિષ્યમાં કોઈ ચોક્કસ સમયે ચાલુ રહેનારી ક્રિયા માટે થાય છે.",
+        when: "Ongoing future activity at a set time, polite inquiries about plans.",
+        subjectRows: [
+          ["All Subjects", "will be + V-ing", "won't be + V-ing", "I will be working."]
+        ],
+        sentences: [
+          ["I will be working at 3 PM.", "બપોરે 3 વાગ્યે હું કામ કરી રહ્યો/રહી હોઈશ."],
+          ["She will be sleeping then.", "ત્યારે તે સૂઈ રહી હશે."],
+          ["They will be flying to Mumbai.", "તેઓ મુંબઈ ફ્લાઈટમાં જઈ રહ્યા હશે."],
+          ["Will you be using the laptop?", "શું તમે લેપટોપ વાપરી રહ્યા હશો?"],
+          ["He will not be attending.", "તે હાજર નહીં રહે."],
+          ["We will be preparing slides.", "અમે સ્લાઈડ્સ તૈયાર કરી રહ્યા હોઈશું."],
+          ["At noon, I will be eating.", "બપોરે હું જમી રહ્યો/રહી હોઈશ."],
+          ["They will be waiting for us.", "તેઓ અમારી રાહ જોઈ રહ્યા હશે."],
+          ["Will she be free?", "શું તે ફ્રી હશે?"],
+          ["I will be resting.", "હું આરામ કરી રહ્યો/રહી હોઈશ."]
+        ]
+      },
+      {
+        id: "fut_perf", group: "Future", name: "Future Perfect Tense",
+        formula: "Subject + will have + V3 + Object",
+        negFormula: "Subject + will not have + V3 + Object",
+        queFormula: "Will + Subject + have + V3?",
+        example: "I will have finished by 6 PM.",
+        def: "Future Perfect Tense નો ઉપયોગ ભવિષ્યના કોઈ નિશ્ચિત સમય પહેલા પૂરી થઈ ચૂકેલી ક્રિયા બતાવવા થાય છે.",
+        when: "Deadlines, completion milestones before a future time.",
+        subjectRows: [
+          ["All Subjects", "will have + V3", "won't have + V3", "I will have done it."]
+        ],
+        sentences: [
+          ["I will have completed the task by evening.", "સાંજ સુધીમાં મેં કામ પૂરું કરી લીધું હશે."],
+          ["She will have reached home.", "તે ઘરે પહોંચી ગઈ હશે."],
+          ["They will have submitted it.", "તેઓએ તે સબમિટ કરી દીધું હશે."],
+          ["Will you have fixed the bug?", "શું તમે બગ સુધારી લીધો હશે?"],
+          ["He will not have left yet.", "તે હજુ સુધી નીકળ્યો નહીં હોય."],
+          ["We will have learned 100 verbs.", "અમે 100 ક્રિયાપદો શીખી લીધા હશે."],
+          ["By Monday, I will have paid.", "સોમવાર સુધીમાં મેં ચૂકવણી કરી દીધી હશે."],
+          ["The show will have ended.", "શો પૂરો થઈ ગયો હશે."],
+          ["Will they have arrived?", "શું તેઓ પહોંચી ગયા હશે?"],
+          ["I will have read it.", "મેં તે વાંચી લીધું હશે."]
+        ]
+      },
+      {
+        id: "fut_perf_cont", group: "Future", name: "Future Perfect Continuous Tense",
+        formula: "Subject + will have been + V-ing + for/by",
+        negFormula: "Subject + will not have been + V-ing",
+        queFormula: "Will + Subject + have been + V-ing?",
+        example: "By June, I will have been working here 2 years.",
+        def: "Future Perfect Continuous Tense નો ઉપયોગ ભવિષ્યના કોઈ બિંદુ સુધી સતત ચાલતી ક્રિયાનો સમયગાળો બતાવવા થાય છે.",
+        when: "Long duration up to a future point, emphasizing continuity.",
+        subjectRows: [
+          ["All Subjects", "will have been + V-ing", "won't have been + V-ing", "I will have been coding."]
+        ],
+        sentences: [
+          ["By 7 PM, I will have been working for 9 hours.", "સાંજે 7 વાગ્યા સુધીમાં હું 9 કલાકથી કામ કરી રહ્યો/રહી હોઈશ."],
+          ["She will have been teaching for a decade.", "તે એક દાયકાથી ભણાવી રહી હશે."],
+          ["They will have been waiting long.", "તેઓ લાંબા સમયથી રાહ જોઈ રહ્યા હશે."],
+          ["Will you have been living here?", "શું તમે અહીં રહી રહ્યા હશો?"],
+          ["He will have been coding all day.", "તે આખો દિવસ કોડિંગ કરી રહ્યો હશે."],
+          ["We will have been practicing.", "અમે પ્રેક્ટિસ કરી રહ્યા હોઈશું."],
+          ["By next month, I will have been saving.", "આવતા મહિના સુધીમાં હું બચત કરી રહ્યો/રહી હોઈશ."],
+          ["She will not have been resting.", "તે આરામ કરી રહી નહીં હોય."],
+          ["They will have been traveling.", "તેઓ મુસાફરી કરી રહ્યા હશે."],
+          ["I will have been learning.", "હું શીખી રહ્યો/રહી હોઈશ."]
+        ]
+      }
+    ];
+
+    const WH_WORDS = [
+      ["Who", "કોણ", "Who is calling you?", "તમને કોણ ફોન કરી રહ્યું છે?"],
+      ["What", "શું", "What are you doing?", "તમે શું કરી રહ્યા છો?"],
+      ["When", "ક્યારે", "When will you reach?", "તમે ક્યારે પહોંચશો?"],
+      ["Where", "ક્યાં", "Where is the error?", "ભૂલ ક્યાં છે?"],
+      ["Why", "કેમ / શા માટે", "Why did it fail?", "તે કેમ ફેલ થયું?"],
+      ["Which", "કયું / કઈ", "Which tab do you want?", "તમને કયું ટેબ જોઈએ છે?"],
+      ["Whose", "કોનું", "Whose laptop is this?", "આ કોનું લેપટોપ છે?"],
+      ["Whom", "કોને", "Whom did you meet?", "તમે કોને મળ્યા?"],
+      ["How", "કેવી રીતે / કેમ", "How do I fix this?", "હું આ કેવી રીતે સુધારું?"],
+      ["How many", "કેટલા (ગણી શકાય)", "How many verbs did you learn?", "તમે કેટલા ક્રિયાપદો શીખ્યા?"],
+      ["How much", "કેટલું (માપ/કિંમત)", "How much time is left?", "કેટલો સમય બાકી છે?"],
+      ["How long", "કેટલા સમયથી", "How long have you waited?", "તમે કેટલા સમયથી રાહ જોઈ રહ્યા છો?"]
+    ];
+
+    const appRoot = document.getElementById("appRoot");
+    const chat = document.getElementById("chat");
+
+    let mode = "verb";
+    let currentVerb = null;
+    let verbCount = 0;
+    let aiHistory = [];
+    let isLoadingVerb = false;
+
+    function loadSavedVerbs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CUSTOM_VERBS_KEY) || "[]");
+        return Array.isArray(saved) ? saved : [];
+      } catch { return []; }
+    }
+
+    function getSeenVerbs() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(SEEN_KEY) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch { return []; }
+    }
+
+    function saveSeenVerb(v1) {
+      const seen = getSeenVerbs();
+      const key = (v1 || "").toLowerCase().trim();
+      if (key && !seen.includes(key)) {
+        seen.push(key);
+        localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-150)));
+      }
+    }
+
+    function tupleToVerbObj(tuple) {
+      const [gu, v1, v2, v3, ing, obj, guPast, guPres, guFut, isIntrans] = tuple;
+      return {
+        gu: gu || v1,
+        v1: String(v1 || "").toLowerCase().trim(),
+        v2: String(v2 || "").toLowerCase().trim(),
+        v3: String(v3 || "").toLowerCase().trim(),
+        ing: String(ing || "").toLowerCase().trim(),
+        obj: obj || "my task",
+        guPast: guPast || "કામ કર્યું",
+        guPres: guPres || "કામ કરું છું",
+        guFut: guFut || "કામ કરીશ",
+        isIntrans: Boolean(isIntrans)
+      };
+    }
+
+    function addMsg(html, who = "bot") {
+      const div = document.createElement("div");
+      div.className = `msg ${who}`;
+      div.innerHTML = html;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(text || ""));
+      u.lang = "en-IN";
+      u.rate = 0.88;
+      window.speechSynthesis.speak(u);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function extractReplyText(data) {
+      const parts = data?.candidates?.[0]?.content?.parts;
+      if (!Array.isArray(parts)) return "";
+      return parts.map(p => p?.text || "").join("\n").trim();
+    }
+
+    function bindListenButtons(container) {
+      if (!container) return;
+      container.querySelectorAll(".listen-btn[data-speak]").forEach(btn => {
+        btn.onclick = () => speakText(btn.getAttribute("data-speak") || "");
+      });
+    }
+
+    function showVerbInfoBanner() {
+      addMsg(
+        `<b>Verb Practice Guide:</b> This section is designed to help you learn English verbs with all forms and tense sentences. Click <b>Next Verb</b> to learn new verbs every time, or type any verb in the <b>Search verb</b> box below to practice a specific one.`,
+        "info-banner"
+      );
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      document.getElementById("tabVerb").classList.toggle("active", mode === "verb");
+      document.getElementById("tabChart").classList.toggle("active", mode === "chart");
+      document.getElementById("tabAI").classList.toggle("active", mode === "ai");
+      appRoot.classList.toggle("chart-mode", mode === "chart");
+      chat.innerHTML = "";
+
+      const inp = document.getElementById("inp");
+      if (mode === "chart") {
+        showTenseGuide();
+      } else if (mode === "ai") {
+        inp.placeholder = "Type your sentence";
+        addMsg("<b>AI Proper English Mode:</b> Koi pan Gujarati, Hinglish, ya English sentence lakho — grammar check, <b>💡 Tip</b> expand, <b>🔊 Listen</b>, Natural English, Gujarati ane Professional English malse.", "bot");
+      } else {
+        inp.placeholder = "Search verb";
+        showVerbInfoBanner();
+        loadNextVerb(false);
+      }
+    }
+
+    async function generateDynamicVerb(topicOrVerb) {
+      const seen = getSeenVerbs();
+      const excludeNote = seen.length ? `Do NOT repeat: ${seen.slice(-30).join(", ")}.` : "";
+      const focusNote = topicOrVerb
+        ? `Give 1 English verb for Gujarati learners based on "${topicOrVerb}".`
+        : "Pick 1 useful everyday spoken English verb for Gujarati learners.";
+
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            role: "user",
+            parts: [{
+              text: `${focusNote} ${excludeNote}
+Return ONLY valid JSON (no markdown):
+{"gu":"...","v1":"...","v2":"...","v3":"...","ing":"...","obj":"...","guPast":"...","guPres":"...","guFut":"...","isIntrans":false}`
+            }]
+          }]
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      const raw = extractReplyText(data);
+      const match = raw.replace(/```json|```/g, "").trim().match(/\{[\s\S]*\}/);
+      if (!match) throw new Error("Invalid JSON from AI");
+      const v = JSON.parse(match[0]);
+      if (!v.v1 || !v.v2 || !v.v3 || !v.ing) throw new Error("Missing verb forms");
+
+      const tuple = [
+        v.gu || v.v1,
+        String(v.v1).toLowerCase().trim(),
+        String(v.v2).toLowerCase().trim(),
+        String(v.v3).toLowerCase().trim(),
+        String(v.ing).toLowerCase().trim(),
+        v.obj || "my task",
+        v.guPast || "કામ કર્યું",
+        v.guPres || "કામ કરું છું",
+        v.guFut || "કામ કરીશ",
+        Boolean(v.isIntrans)
+      ];
+
+      const updated = [...loadSavedVerbs(), tuple];
+      localStorage.setItem(CUSTOM_VERBS_KEY, JSON.stringify(updated.slice(-150)));
+      return tuple;
+    }
+
+    function buildTenseRows(v) {
+      const { v1, v2, v3, ing, obj, guPast, guPres, guFut, isIntrans } = v;
+      const phrase = (verb) => isIntrans ? `${verb} ${obj}` : `${verb} ${obj}`;
+      return [
+        ["Simple Present (V1)", `I ${phrase(v1)} daily.`, `હું રોજ ${guPres}.`],
+        ["Present Continuous (ING)", `I am ${phrase(ing)} right now.`, `હું અત્યારે ${guPres.replace("કરું છું","કરી રહ્યો/રહી છું").replace("છું","રહ્યો/રહી છું")}.`],
+        ["Present Perfect (V3)", `I have ${phrase(v3)} today.`, `મેં આજે ${guPast} છે.`],
+        ["Simple Past (V2)", `I ${phrase(v2)} yesterday.`, `મેં ગઈકાલે ${guPast}.`],
+        ["Past Continuous (was + ING)", `I was ${phrase(ing)} yesterday.`, `હું ગઈકાલે ${guPres.replace("છું","રહ્યો/રહી હતો/હતી")}.`],
+        ["Past Perfect (had + V3)", `I had ${phrase(v3)} earlier.`, `મેં અગાઉ ${guPast} હતું.`],
+        ["Future Simple (will + V1)", `I will ${phrase(v1)} tomorrow.`, `હું કાલે ${guFut}.`],
+        ["Future Continuous (will be + ING)", `I will be ${phrase(ing)} tomorrow.`, `હું કાલે આ સમયે ${guFut.replace("કરીશ","કરી રહ્યો/રહી હોઈશ")}.`]
+      ];
+    }
+
+    function toggleTenseWrap(id, btn) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const open = el.classList.toggle("open");
+      if (btn) btn.textContent = open ? "Hide Sentences" : "Show Sentences";
+    }
+
+    function renderVerbCard(v) {
+      currentVerb = v;
+      verbCount += 1;
+      saveSeenVerb(v.v1);
+
+      const speakLine = `${v.v1}, ${v.v2}, ${v.v3}, ${v.ing}`;
+      const tenseId = "tense_" + verbCount + "_" + Math.floor(Math.random() * 1000);
+      const rows = buildTenseRows(v)
+        .map(([t, en, g]) => `<tr><th style="width:28%">${t}</th><td><b>${escapeHtml(en)}</b> <span class="sub">(${escapeHtml(g)})</span></td></tr>`)
+        .join("");
+
+      const msgEl = addMsg(`
+        <div class="verb-top">
+          <div><b>Verb:</b> ${escapeHtml(v.gu)}</div>
+          <div class="actions-row" style="margin-top:0">
+            <button class="pill-btn listen-btn" data-speak="${escapeHtml(speakLine)}">🔊 Listen</button>
+            <button class="pill-btn toggle-btn" onclick="toggleTenseWrap('${tenseId}', this)">Hide Sentences</button>
+            <button class="next-btn" id="nextVerbBtn" onclick="loadNextVerb(false)">Next Verb ➡️</button>
+          </div>
+        </div>
+        <div class="verb-grid">
+          <div class="v-box"><div class="v-label">V1 • Base</div><div class="v-word">${escapeHtml(v.v1)}</div></div>
+          <div class="v-box"><div class="v-label">V2 • Past</div><div class="v-word">${escapeHtml(v.v2)}</div></div>
+          <div class="v-box"><div class="v-label">V3 • Participle</div><div class="v-word">${escapeHtml(v.v3)}</div></div>
+          <div class="v-box"><div class="v-label">V-ing • Continuous</div><div class="v-word">${escapeHtml(v.ing)}</div></div>
+        </div>
+        <div class="tense-wrap open" id="${tenseId}">
+          <table class="tense-table">${rows}</table>
+        </div>
+      `, "bot");
+      bindListenButtons(msgEl);
+    }
+
+    async function loadNextVerb(clearFirst = false, focusHint = "") {
+      if (isLoadingVerb) return;
+      isLoadingVerb = true;
+      const btn = document.getElementById("nextVerbBtn");
+      if (btn) btn.disabled = true;
+
+      if (clearFirst) {
+        chat.innerHTML = "";
+        showVerbInfoBanner();
+      }
+      const loader = addMsg("⏳ AI navo dynamic verb generate kari rahyu chhe...", "bot");
+
+      try {
+        const tuple = await generateDynamicVerb(focusHint);
+        loader.remove();
+        renderVerbCard(tupleToVerbObj(tuple));
+      } catch (err) {
+        const saved = loadSavedVerbs();
+        if (saved.length) {
+          loader.remove();
+          renderVerbCard(tupleToVerbObj(saved[saved.length - 1]));
+          addMsg(`<span class="bad">⚠️ Live AI error:</span> ${escapeHtml(err.message)}`, "bot");
+        } else {
+          loader.innerHTML = `<span class="bad">⚠️ Dynamic Verb Error:</span> ${escapeHtml(err.message)}<br><button class="next-btn" style="margin-top:8px" onclick="loadNextVerb(false)">Retry ➡️</button>`;
+        }
+      } finally {
+        isLoadingVerb = false;
+        const nextBtn = document.getElementById("nextVerbBtn");
+        if (nextBtn) nextBtn.disabled = false;
+      }
+    }
+
+    function openTenseLearn(id) {
+      const t = TENSES_12.find(item => item.id === id);
+      if (!t) return;
+      const box = document.getElementById("tenseLearnBox");
+
+      const subjRows = t.subjectRows.map(([s, pos, neg, ex]) => `
+        <tr>
+          <td><b>${escapeHtml(s)}</b></td>
+          <td><code>${escapeHtml(pos)}</code></td>
+          <td><code>${escapeHtml(neg)}</code></td>
+          <td>${escapeHtml(ex)}</td>
+        </tr>
+      `).join("");
+
+      const sentRows = t.sentences.map(([en, gu], idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><b>${escapeHtml(en)}</b></td>
+          <td>${escapeHtml(gu)}</td>
+          <td><button class="pill-btn listen-btn" data-speak="${escapeHtml(en)}">🔊 Listen</button></td>
+        </tr>
+      `).join("");
+
+      box.innerHTML = `
+        <div class="section-title">📘 ${escapeHtml(t.name)} — Deep Learn Guide</div>
+        <div class="learn-def-card">
+          <div><b>વ્યાખ્યા (Gujarati):</b> ${escapeHtml(t.def)}</div>
+          <div style="margin-top:6px"><b>ક્યારે વાપરવું (When to use):</b> ${escapeHtml(t.when)}</div>
+        </div>
+
+        <div class="learn-sub-title">Formulas (હકાર • નકાર • પ્રશ્નાર્થ)</div>
+        <table class="tense-table">
+          <thead><tr><th>Type</th><th>Structure</th></tr></thead>
+          <tbody>
+            <tr><td><b>Positive (હકાર)</b></td><td><code>${escapeHtml(t.formula)}</code></td></tr>
+            <tr><td><b>Negative (નકાર)</b></td><td><code>${escapeHtml(t.negFormula)}</code></td></tr>
+            <tr><td><b>Question (પ્રશ્નાર્થ)</b></td><td><code>${escapeHtml(t.queFormula)}</code></td></tr>
+          </tbody>
+        </table>
+
+        <div class="learn-sub-title">Subject Rules (I, We, You, They, He, She, It)</div>
+        <table class="tense-table">
+          <thead><tr><th>Subject</th><th>Positive Rule</th><th>Negative Rule</th><th>Example</th></tr></thead>
+          <tbody>${subjRows}</tbody>
+        </table>
+
+        <div class="learn-sub-title">10 Practical Sentences</div>
+        <table class="tense-table">
+          <thead><tr><th>#</th><th>English</th><th>Gujarati</th><th>Listen</th></tr></thead>
+          <tbody>${sentRows}</tbody>
+        </table>
+      `;
+      bindListenButtons(box);
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function showTenseGuide() {
+      const rows = TENSES_12.map(t => `
+        <tr>
+          <td><b>${escapeHtml(t.group)}</b></td>
+          <td><b>${escapeHtml(t.name)}</b></td>
+          <td><code>${escapeHtml(t.formula)}</code></td>
+          <td>${escapeHtml(t.example)}</td>
+          <td><button class="learn-btn" onclick="openTenseLearn('${t.id}')">Learn</button></td>
+        </tr>
+      `).join("");
+
+      const whRows = WH_WORDS.map(([w, g, ex, guEx]) => `
+        <tr>
+          <td><b>${escapeHtml(w)}</b></td>
+          <td>${escapeHtml(g)}</td>
+          <td><b>${escapeHtml(ex)}</b><br><span class="sub">${escapeHtml(guEx)}</span></td>
+        </tr>
+      `).join("");
+
+      addMsg(`
+        <div class="section-title">12 Tenses Chart (Present, Past, Future)</div>
+        <table class="tense-table">
+          <thead>
+            <tr><th>Tense Group</th><th>Tense</th><th>Structure</th><th>Example</th><th>Learn</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="learn-box" id="tenseLearnBox">
+          <b>Click Learn on any tense to explore it in depth — Gujarati meaning, subject rules, and 10 practical sentences will open here.</b>
+        </div>
+        <div class="section-title" style="margin-top:16px">WH Words Chart</div>
+        <table class="tense-table">
+          <thead><tr><th>WH Word</th><th>Gujarati Arth</th><th>Example &amp; Gujarati</th></tr></thead>
+          <tbody>${whRows}</tbody>
+        </table>
+      `, "bot");
+    }
+
+    function parseAIResponse(rawText, userText) {
+      const clean = String(rawText || "").replace(/```json|```/g, "").trim();
+      try {
+        const m = clean.match(/\{[\s\S]*\}/);
+        if (m) {
+          const obj = JSON.parse(m[0]);
+          const corrected = String(obj.corrected || obj.natural || "").trim();
+          const natural = String(obj.natural || corrected).trim();
+          const professional = String(obj.professional || natural).trim();
+          if (corrected || natural) {
+            return {
+              tense: String(obj.tense || "Spoken English").trim(),
+              check: String(obj.check || "Sentence checked and converted to proper English.").trim(),
+              corrected: corrected || natural,
+              natural: natural || corrected,
+              gujarati: String(obj.gujarati || "").trim(),
+              professional,
+              whyNatural: String(obj.whyNatural || "Everyday spoken phrasing.").trim(),
+              whyPro: String(obj.whyPro || "Formal workplace phrasing.").trim()
+            };
+          }
+        }
+      } catch {}
+
+      return {
+        tense: "Spoken English",
+        check: "Converted to English.",
+        corrected: clean || userText,
+        natural: clean || userText,
+        gujarati: "",
+        professional: clean || userText,
+        whyNatural: "Clear everyday speech.",
+        whyPro: "Polite formal speech."
+      };
+    }
+
+    async function askGeminiViaWorker(userText) {
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          system_instruction: {
+            parts: [{
+              text: `You are an expert English grammar correction and translation coach for a Gujarati-speaking learner.
+The user's message may be in English, Gujarati script, Roman Gujarati (Gujarati in Latin letters), Hinglish, or mixed.
+Your #1 job is to accurately understand the user's intended meaning and produce PERFECT, idiomatic English.
+
+Gujarati / Roman-Gujarati idiom rules:
+- "jada" / "ઝાડા" / "loose motion" means diarrhea / loose motions (NEVER cold, phlegm, or sore throat).
+  Example: "tamne jada thay gya chhe ?" -> "Do you have loose motions?" / "Do you have diarrhea?"
+- "shardi" / "kaf" means cold / congestion.
+- Never put Gujarati or Roman Gujarati inside "corrected", "natural", or "professional".
+
+STRICT RULES:
+1. NEVER copy/repeat Roman Gujarati, Hinglish, or broken English into "corrected" or "natural".
+2. Convert the exact meaning into grammatically sound English first (tense, subject-verb agreement, articles, prepositions, punctuation).
+3. If the user writes multiple sentences/clauses, translate and polish ALL of them cleanly in "corrected", "natural", and "professional".
+4. "check" must be a concise Gujarati explanation ONLY (never paste JSON or raw code).
+5. Return ONLY valid JSON (no markdown, no extra text):
+{
+  "tense": "exact tense name",
+  "check": "short Gujarati grammar note",
+  "corrected": "perfect grammatically correct English sentence",
+  "natural": "most natural everyday spoken English",
+  "gujarati": "clean Gujarati meaning",
+  "professional": "polite workplace-ready English",
+  "whyNatural": "short Gujarati note",
+  "whyPro": "short Gujarati note"
+}`
+            }]
+          },
+          contents: [
+            ...aiHistory.slice(-4),
+            { role: "user", parts: [{ text: userText }] }
+          ]
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        return { error: `⚠️ Worker/API Error (${res.status}): ${data?.error?.message || "Request failed"}` };
+      }
+      const reply = extractReplyText(data);
+      if (!reply) {
+        return { error: "⚠️ Empty response aavyo; fari try karo." };
+      }
+      const parsed = parseAIResponse(reply, userText);
+      aiHistory.push(
+        { role: "user", parts: [{ text: userText }] },
+        { role: "model", parts: [{ text: `Corrected: ${parsed.corrected}` }] }
+      );
+      aiHistory = aiHistory.slice(-6);
+      return parsed;
+    }
+
+    function toggleTipPanel(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("open");
+    }
+
+    async function onSend() {
+      const inp = document.getElementById("inp");
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = "";
+      addMsg(escapeHtml(text), "user");
+
+      if (mode === "ai") {
+        const pending = addMsg("Converting...", "bot");
+        const parsed = await askGeminiViaWorker(text);
+        if (parsed.error) {
+          pending.innerHTML = `<span class="bad">${escapeHtml(parsed.error)}</span>`;
+          return;
+        }
+
+        const tipId = "tip_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        const listenPayload = parsed.corrected || parsed.natural;
+
+        pending.innerHTML = `
+          <div><b>Check:</b> ${escapeHtml(parsed.check)}</div>
+          <div style="margin-top:6px"><b>Correct English:</b> "${escapeHtml(parsed.corrected)}"</div>
+          <div class="actions-row">
+            <button class="pill-btn tip-btn" onclick="toggleTipPanel('${tipId}')">💡 Tip</button>
+            <button class="pill-btn listen-btn" data-speak="${escapeHtml(listenPayload)}">🔊 Listen</button>
+          </div>
+          <div class="tip-panel" id="${tipId}">
+            <div><b>Tense:</b> ${escapeHtml(parsed.tense)}</div>
+            <div class="tip-grid">
+              <div class="tip-card">
+                <b>Natural English</b>
+                <div>"${escapeHtml(parsed.natural)}"</div>
+                <div class="sub" style="margin-top:4px">${escapeHtml(parsed.whyNatural)}</div>
+                <div class="actions-row"><button class="pill-btn listen-btn" data-speak="${escapeHtml(parsed.natural)}">🔊 Listen</button></div>
+              </div>
+              <div class="tip-card">
+                <b>Gujarati</b>
+                <div>${escapeHtml(parsed.gujarati)}</div>
+              </div>
+              <div class="tip-card">
+                <b>Professional English</b>
+                <div>"${escapeHtml(parsed.professional)}"</div>
+                <div class="sub" style="margin-top:4px">${escapeHtml(parsed.whyPro)}</div>
+                <div class="actions-row"><button class="pill-btn listen-btn" data-speak="${escapeHtml(parsed.professional)}">🔊 Listen</button></div>
+              </div>
+            </div>
+          </div>
+        `;
+        bindListenButtons(pending);
+        chat.scrollTop = chat.scrollHeight;
+        return;
+      }
+
+      if (!currentVerb) {
+        loadNextVerb(false, text);
+        return;
+      }
+
+      const lower = text.toLowerCase();
+      const needed = [currentVerb.v1, currentVerb.v2, currentVerb.v3, currentVerb.ing];
+      const missed = needed.filter(w => !lower.includes(w));
+
+      if (missed.length === 0) {
+        addMsg(`<span class="ok">✅ Sachu!</span> Navo dynamic verb load thay chhe...`, "bot");
+        setTimeout(() => loadNextVerb(false), 900);
+      } else {
+        loadNextVerb(false, text);
+      }
+    }
+
+    function startMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert("Chrome ya Edge browser use karo.");
+      const btn = document.getElementById("micBtn");
+      const rec = new SR();
+      rec.lang = "en-IN";
+      rec.onstart = () => { btn.classList.add("rec"); btn.innerHTML = "⏹ Stop"; };
+      rec.onresult = (e) => { document.getElementById("inp").value = e.results[0][0].transcript; onSend(); };
+      rec.onend = () => { btn.classList.remove("rec"); btn.innerHTML = "🎤 Speak"; };
+      rec.start();
+    }
+
+    setMode("verb");
+    setTimeout(() => {
+      const splash = document.getElementById("welcomeSplash");
+      if (splash) splash.classList.add("hide");
+    }, 1800);
+  </script>
+</body>
+</html>
